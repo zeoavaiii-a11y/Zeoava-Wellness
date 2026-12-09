@@ -127,15 +127,31 @@ body.scrollmode .flip-hint{display:none}
 body.scrollmode .benefits-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:5px;text-align:center;color:var(--green);font-weight:700}
 body.scrollmode .catrow{gap:8px}
 body.scrollmode .catnum{white-space:nowrap}
-body.scrollmode .ctrl{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-body.scrollmode .ctrl button,body.scrollmode .ctrl a{min-height:44px}
-body.scrollmode #tocBtn{grid-column:1}
-body.scrollmode #fsBtn{display:none}
-body.scrollmode #waTop{grid-column:2 / -1;text-align:center}
-body.scrollmode .searchbar input{font-size:16px;min-height:44px}
-body.scrollmode .searchbar button{min-height:44px}
-body.scrollmode .searchbar{padding-inline:10px}
-body.scrollmode header.bar{padding-inline:10px}
+body.mobilebook .ctrl{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+body.mobilebook .ctrl button,body.mobilebook .ctrl a{min-height:44px}
+body.mobilebook #tocBtn{grid-column:1}
+body.mobilebook #fsBtn{display:none}
+body.mobilebook #waTop{grid-column:2 / -1;text-align:center}
+body.mobilebook .searchbar input{font-size:16px;min-height:44px}
+body.mobilebook .searchbar button{min-height:44px}
+body.mobilebook .searchbar,body.mobilebook header.bar{padding-inline:10px}
+body.mobilebook #searchMsg{height:36px;line-height:16px}
+body.mobilebook.flipmode .pg{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+body.mobilebook.flipmode .pg > *{flex-shrink:0}
+body.mobilebook.flipmode .prod .stage{flex:1 0 clamp(120px,35vw,220px)}
+body.mobilebook.flipmode .bscroll{flex:none;overflow:visible}
+body.mobilebook.flipmode .bsec ul{padding-left:0}
+body.mobilebook.flipmode .bsec p,body.mobilebook.flipmode .bsec li{font-size:14px;line-height:1.5}
+body.mobilebook.flipmode .bsec h3{font-size:12px}
+body.mobilebook.flipmode .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+body.mobilebook.flipmode .grid a span,body.mobilebook.flipmode .grid a em{font-size:12px;overflow-wrap:anywhere}
+body.mobilebook.flipmode .btns a,body.mobilebook.flipmode .border-row a{min-height:44px}
+body.mobilebook.flipmode .flip-hint{display:none}
+body.mobilebook.flipmode .benefits-link{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--green);font-weight:700;text-align:center}
+@media (max-height:500px){
+ body.mobilebook .ctrl{grid-template-columns:repeat(5,minmax(0,auto))}
+ body.mobilebook #tocBtn,body.mobilebook #waTop{grid-column:auto}
+}
 body.scrollmode .topbar{max-height:55vh;max-height:55dvh;overflow:auto}
 @media (max-height:500px){
  body.scrollmode .topbar{position:relative;max-height:none;overflow:visible}
@@ -366,25 +382,27 @@ function startScrollBook(){
    flex child with its own height, so it cannot collapse either. */
 function startBook(){
   if(started)return; started=true;
-  if(mobileLayout.matches||!(window.St&&St.PageFlip)){startScrollBook();return;}
+  var onMobile=mobileLayout.matches;
+  document.body.classList.toggle("mobilebook",onMobile);
+  if(!(window.St&&St.PageFlip)){startScrollBook();return;}
   var mainEl=document.querySelector("main");
   /* flipmode fixes the body to the viewport height first, so <main> measures
      as the true space left for the book — not the height of the stacked pages. */
   document.body.classList.add("flipmode");
-  var availW=Math.max(260,mainEl.clientWidth-10);
-  var availH=Math.max(200,mainEl.clientHeight-10);
-  var across=window.innerHeight>window.innerWidth*1.15?1:2;
+  var availW=Math.max(1,mainEl.clientWidth-10);
+  var availH=Math.max(1,mainEl.clientHeight-10);
+  var across=onMobile||window.innerHeight>window.innerWidth*1.15?1:2;
   var ratioWH=Math.min(1.22,Math.max(0.60,availW/(across*availH)));
-  var pageW=Math.floor(Math.min(availW/across,availH*ratioWH));
-  var pageH=Math.round(pageW/ratioWH);
+  var pageW=Math.floor(onMobile?Math.min(availW,600):Math.min(availW/across,availH*ratioWH));
+  var pageH=onMobile?availH:Math.round(pageW/ratioWH);
   if(pageH>availH){pageH=Math.floor(availH);pageW=Math.floor(pageH*ratioWH);}
   if(pageH<580)document.body.classList.add("shortpages");
-  flip=new St.PageFlip(book,{width:pageW,height:pageH,size:"fixed",showCover:true,usePortrait:true,mobileScrollSupport:false,maxShadowOpacity:.45,flippingTime:700,drawShadow:true});
+  book.style.width=(pageW*across)+"px";
+  flip=new St.PageFlip(book,{width:pageW,height:pageH,size:"fixed",showCover:true,usePortrait:true,mobileScrollSupport:onMobile,maxShadowOpacity:.45,flippingTime:reduceMotion.matches?1:700,drawShadow:true});
   var rt,w0=window.innerWidth,h0=window.innerHeight;
   window.addEventListener("resize",function(){ if(Math.abs(window.innerWidth-w0)<60&&Math.abs(window.innerHeight-h0)<140)return; clearTimeout(rt); rt=setTimeout(function(){location.reload();},600); });
   document.addEventListener("fullscreenchange",function(){ clearTimeout(rt); rt=setTimeout(function(){location.reload();},400); });
   flip.loadFromHTML(pageEls);
-  book.style.width=(pageW*across)+"px";
   flip.on("flip",function(e){setCount(e.data);});
   setCount(0);
 }
@@ -392,7 +410,7 @@ function startBook(){
    flip mode works even where a CDN cannot be reached. If it somehow did not
    load, try the CDN once, then fall back to the stacked scroll view — the
    book starts exactly once either way. */
-if(mobileLayout.matches||(window.St&&St.PageFlip)){ startBook(); }
+if(window.St&&St.PageFlip){ startBook(); }
 else{
   var cdnFlip=document.createElement("script");
   cdnFlip.src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js";
